@@ -1,0 +1,58 @@
+'use strict';
+const H=document.documentElement,$=(s,o=document)=>o.querySelector(s),$$=(s,o=document)=>[...o.querySelectorAll(s)],URL_='https://rovhfjqmwvtvciubaolf.supabase.co',KEY='sb_publishable_yoQ2nQTTL6ZMMfOgKqegbA_QhM04fTh',SND={"bubble1": "/a/snd/bubble1.mp3?f833f0f8", "bubble2": "/a/snd/bubble2.mp3?4e6364a2", "bubble3": "/a/snd/bubble3.mp3?dbbc6e08", "click": "/a/snd/click.mp3?fdbc9c8c", "close": "/a/snd/close.mp3?2ffa344a", "error": "/a/snd/error.mp3?9355d142", "hover": "/a/snd/hover.mp3?2158c5ee", "intro": "/a/snd/intro.mp3?e7476006", "open": "/a/snd/open.mp3?93025a23", "success": "/a/snd/success.mp3?991f7df2", "toggle": "/a/snd/toggle.mp3?8cdbd96b"},D=JSON.parse($('#data').textContent||'{}');
+const keep=(k,v,s=localStorage)=>{try{v==null?s.removeItem(k):s.setItem(k,v)}catch(e){}},got=(k,s=localStorage)=>{try{return s.getItem(k)}catch(e){return null}};
+/* ---------- sound. Browsers stay silent until the first click or key, so everything waits for that */
+let ctx,vol,buf={},last={};const LOUD={hover:.16,click:.5,open:.45,close:.4,toggle:.6,intro:.75,bubble1:.5,bubble2:.5,bubble3:.5,success:.6,error:.5};
+function wake(){if(ctx)return ctx;const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();vol=ctx.createGain();vol.connect(ctx.destination);for(const k in SND)fetch(SND[k]).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{buf[k]=b;if(k==='intro')intro()}).catch(()=>{});return ctx}
+function play(k,at=0){if(H.classList.contains('mute')||!ctx||ctx.state!=='running'||!buf[k])return;const n=performance.now();if(n-(last[k]||0)<60)return;last[k]=n;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf[k];g.gain.value=LOUD[k]||.5;s.connect(g).connect(vol);s.start(0,at)}
+const bubble=()=>play('bubble'+(1+Math.floor(Math.random()*3)));
+let t0=performance.now(),opening=document.body.classList.contains('home')&&!H.classList.contains('seen'),rang=false;
+function intro(){const at=(performance.now()-t0)/1000;if(opening&&!rang&&ctx&&ctx.state==='running'&&buf.intro&&at<2.2){rang=true;play('intro',Math.min(at,1.6))}}
+if(!H.classList.contains('mute')){wake();ctx&&ctx.addEventListener('statechange',intro)}
+const unlock=()=>{if(!H.classList.contains('mute')){wake();ctx&&ctx.state!=='running'&&ctx.resume().then(intro).catch(()=>{})}};for(const e of['pointerdown','keydown','touchend'])addEventListener(e,unlock,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(ctx&&vol)vol.gain.value=document.hidden?0:1});
+const mute=$('#mute');function say(){const m=H.classList.contains('mute'),x=m?mute.dataset.off:mute.dataset.on;mute.setAttribute('aria-pressed',m);mute.setAttribute('aria-label',x);mute.title=x}say();
+mute.onclick=e=>{e.stopPropagation();const m=!H.classList.contains('mute');if(m){play('toggle');setTimeout(()=>{H.classList.add('mute');say()},90)}else{H.classList.remove('mute');wake();ctx&&ctx.resume().then(()=>setTimeout(()=>play('toggle'),80));say()}keep('mm-mute',m?'1':'0')};
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('.b,summary');if(b&&!b.contains(e.relatedTarget))play('hover')});
+document.addEventListener('click',e=>{const s=e.target.closest('summary');if(s)return play(s.parentNode.open?'close':'open');const b=e.target.closest('a,button');if(b&&b!==mute)play(b.dataset.s||'click')});
+/* ---------- opening */
+keep('mm-seen','1',sessionStorage);
+if(document.body.classList.contains('home'))$('#logo').onclick=e=>{e.preventDefault();scrollTo(0,0);H.classList.remove('seen');document.body.classList.remove('x');const o=$('.open');o.replaceWith(o.cloneNode(true));for(const q of['.say','.stage .now .grow','.facts']){const n=$(q);n.replaceWith(n.cloneNode(true))}t0=performance.now();opening=true;rang=false;intro();go(0,true)};
+/* ---------- show parts while scrolling */
+const io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});$$('.show').forEach(x=>io.observe(x));
+$$('.lang').forEach(d=>document.addEventListener('click',e=>{if(!d.contains(e.target))d.open=false}));addEventListener('keydown',e=>{if(e.key==='Escape')$$('.lang[open]').forEach(d=>d.open=false)});
+/* ---------- the tools that take turns and colour the page */
+let cur=0,turn,T=D.tools||[];
+function go(i,quiet){const n=T.length;if(!n)return;cur=(i+n)%n;const t=T[cur],say=$('.say');document.body.style.setProperty('--c',t.c);$('meta[name=theme-color]').content=t.c;
+ $$('.obj').forEach((o,k)=>{const r=(k-cur+n)%n;o.className='obj '+(r===0?'now':r===1?'next':r===n-1?'gone':'wait')});$$('.tabs button').forEach((b,k)=>b.setAttribute('aria-pressed',k===cur));
+ if(!quiet)say.classList.add('quick');$('h1').innerHTML=t.h;const p=$('.lead'),q=p.cloneNode();q.textContent=t.p;p.replaceWith(q);
+ const f=$('.facts');f.replaceChildren(...t.f.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('b'),y=document.createElement('span');x.dir='ltr';x.textContent=a;y.textContent=b;d.append(x,y);return d}));
+ const s=$('a.shot');if(s){s.href=t.u;const m=$('img',s),z=new Image;z.onload=()=>{m.src=z.src};z.src=t.s}}
+function hand(i){clearInterval(turn);turn=0;go(i);bubble()}
+if(T.length){$$('.tabs button').forEach((b,k)=>b.onclick=()=>k!==cur&&hand(k));$('#prev').onclick=()=>hand(cur-1);$('#next').onclick=()=>hand(cur+1);$$('.obj').forEach((o,k)=>o.onclick=()=>k!==cur&&hand(k));
+ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!calm)setTimeout(()=>{if(turn!==0)turn=setInterval(()=>{if(!document.hidden&&scrollY<(innerWidth<1000?120:600))go(cur+1)},5200)},opening?3000:400);
+ let x0;const st=$('.stage');st.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});st.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)hand(cur+(d<0?1:-1))},{passive:true})}
+if(matchMedia('(hover:hover)').matches&&$('.hero'))$('.hero').addEventListener('pointermove',e=>{const s=$('.stage');s.style.setProperty('--ry',((e.clientX/innerWidth-.5)*22).toFixed(1)+'deg');s.style.setProperty('--rx',((.5-e.clientY/innerHeight)*16).toFixed(1)+'deg')});
+/* ---------- before and after */
+$$('.cmp').forEach(c=>{let at=50;$('input',c).addEventListener('input',e=>{const v=+e.target.value;c.style.setProperty('--x',v+'%');if(Math.abs(v-at)>7){at=v;bubble()}})});
+/* ---------- live price and places: shown only when the server has just said them */
+const put=(k,v)=>$$('[data-v='+k+']').forEach(x=>x.textContent=v);
+async function rpc(f,token){const r=await fetch(URL_+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:'{}'});if(!r.ok)throw Object.assign(new Error(f),{code:r.status});return r.json()}
+const state=rpc('app_state').then(s=>{const o=s.offer||{};if(o.price){put('price',o.price);put('normal',o.normal_price);put('limit',o.limit);put('left',o.left);if(o.active)$$('.left').forEach(x=>x.hidden=false);else $$('.offer').forEach(x=>x.hidden=true)}return s}).catch(()=>null);
+/* ---------- Google sign-in (PKCE): this page never sees a password */
+const me=()=>{try{return JSON.parse(got('mm-login'))}catch(e){return null}},save=d=>keep('mm-login',JSON.stringify({a:d.access_token,r:d.refresh_token,t:Date.now()+(d.expires_in||3600)*1000,m:(d.user||{}).email||(me()||{}).m||''}));
+const forget=()=>{keep('mm-login',null);H.classList.remove('user')},b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function auth(q,b){const r=await fetch(URL_+'/auth/v1/token?grant_type='+q,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Object.assign(new Error(q),{code:r.status});const d=await r.json();save(d);H.classList.add('user');return d}
+const acc=$('#acc');
+if(acc){const at=s=>acc.dataset.at=s,bad=()=>{$('.err').hidden=false;play('error')},here=location.origin+location.pathname;
+ $('#google').onclick=async()=>{const v=b64(crypto.getRandomValues(new Uint8Array(48))),c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));keep('mm-v',v);location.href=URL_+'/auth/v1/authorize?'+new URLSearchParams({provider:'google',redirect_to:here,code_challenge:c,code_challenge_method:'s256',scopes:'email profile'})};
+ $('#leave').onclick=()=>{const m=me();forget();at('out0');if(m)fetch(URL_+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+m.a}}).catch(()=>{})};
+ const pay=s=>{const p=$('#pay'),l=((s&&s.settings&&s.settings.payment||{}).methods||[]).filter(m=>m.on);p.replaceChildren(...l.map(m=>{const d=document.createElement('div'),x=document.createElement('span'),b=document.createElement('b'),c=document.createElement('button');x.textContent=m.name;b.textContent=m.value;b.dir='ltr';x.append(b);c.textContent=p.dataset.copy;c.onclick=()=>navigator.clipboard.writeText(m.value).then(()=>{c.textContent=p.dataset.copied;setTimeout(()=>c.textContent=p.dataset.copy,1800)});d.append(x,c);return d}))};
+ (async()=>{const q=new URLSearchParams(location.search),v=got('mm-v');let fresh=false;
+  try{if(q.get('error')){history.replaceState(0,'',here);at('out0');return bad()}
+   if(q.get('code')&&v){keep('mm-v',null);history.replaceState(0,'',here);await auth('pkce',{auth_code:q.get('code'),code_verifier:v});fresh=true}
+   let m=me();if(!m)return at('out0');if(Date.now()>m.t-60000){await auth('refresh_token',{refresh_token:m.r});m=me()}
+   const r=await rpc('app_account',m.a);put('mail',r.gmail);if(r.state==='licensed'){at('yes');if(fresh)play('success')}else if(r.state==='blocked')at('blocked');else{pay(await state);at('none')}
+  }catch(e){if([400,401,403].includes(e.code))forget();at('out0');bad()}})()}
+/* ---------- the glow that follows the mouse along the glass edges */
+if(matchMedia('(hover:hover)').matches){let ev,busy;const lit=()=>{busy=0;for(const g of $$('.gl,.card')){const r=g.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,n=x>-150&&y>-150&&x<r.width+150&&y<r.height+150;g.classList.toggle('near',n);if(n){g.style.setProperty('--mx',x+'px');g.style.setProperty('--my',y+'px')}}};addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;ev=e;if(!busy){busy=1;requestAnimationFrame(lit)}},{passive:true});document.addEventListener('mouseleave',()=>$$('.near').forEach(g=>g.classList.remove('near')))}

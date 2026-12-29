@@ -1,26 +1,27 @@
 'use strict';
-const H=document.documentElement,$=(s,o=document)=>o.querySelector(s),$$=(s,o=document)=>[...o.querySelectorAll(s)],URL_='https://rovhfjqmwvtvciubaolf.supabase.co',KEY='sb_publishable_yoQ2nQTTL6ZMMfOgKqegbA_QhM04fTh',SND={"bubble1": "/a/snd/bubble1.mp3?f833f0f8", "bubble2": "/a/snd/bubble2.mp3?4e6364a2", "bubble3": "/a/snd/bubble3.mp3?dbbc6e08", "click": "/a/snd/click.mp3?fdbc9c8c", "close": "/a/snd/close.mp3?2ffa344a", "error": "/a/snd/error.mp3?9355d142", "hover": "/a/snd/hover.mp3?2158c5ee", "intro": "/a/snd/intro.mp3?e7476006", "open": "/a/snd/open.mp3?93025a23", "pop": "/a/snd/pop.mp3?18c0c3f3", "success": "/a/snd/success.mp3?991f7df2", "toggle": "/a/snd/toggle.mp3?8cdbd96b"},D=JSON.parse($('#data').textContent||'{}');
+const H=document.documentElement,$=(s,o=document)=>o.querySelector(s),$$=(s,o=document)=>[...o.querySelectorAll(s)],URL_='https://rovhfjqmwvtvciubaolf.supabase.co',KEY='sb_publishable_yoQ2nQTTL6ZMMfOgKqegbA_QhM04fTh',SND={"bubble1": "/a/snd/bubble1.mp3?f833f0f8", "bubble2": "/a/snd/bubble2.mp3?4e6364a2", "bubble3": "/a/snd/bubble3.mp3?dbbc6e08", "click": "/a/snd/click.mp3?f27d2eb8", "close": "/a/snd/close.mp3?48aaf66f", "error": "/a/snd/error.mp3?331a2861", "go": "/a/snd/go.mp3?69ab0262", "hover": "/a/snd/hover.mp3?65c8cf54", "intro": "/a/snd/intro.mp3?136cfe6c", "open": "/a/snd/open.mp3?20ddef1b", "pop": "/a/snd/pop.mp3?18c0c3f3", "reveal": "/a/snd/reveal.mp3?3ac61c62", "success": "/a/snd/success.mp3?2096c78f", "swish1": "/a/snd/swish1.mp3?00b0e781", "swish2": "/a/snd/swish2.mp3?58aeef54", "swish3": "/a/snd/swish3.mp3?47444626", "toggle": "/a/snd/toggle.mp3?fae1f248"},D=JSON.parse($('#data').textContent||'{}');
 const keep=(k,v,s=localStorage)=>{try{v==null?s.removeItem(k):s.setItem(k,v)}catch(e){}},got=(k,s=localStorage)=>{try{return s.getItem(k)}catch(e){return null}};
 /* ---------- sound. Browsers stay silent until the first click or key, so everything waits for that */
-let ctx,vol,buf={},last={};const LOUD={hover:.16,click:.5,open:.45,close:.4,toggle:.6,intro:.75,pop:.7,bubble1:.5,bubble2:.5,bubble3:.5,success:.6,error:.5};
+let ctx,vol,buf={},last={};const LOUD={hover:.13,click:.42,open:.42,close:.4,toggle:.5,intro:.85,pop:.7,swish1:.42,swish2:.42,swish3:.42,go:.62,reveal:.2,bubble1:.5,bubble2:.5,bubble3:.5,success:.6,error:.5};
 function wake(){if(ctx)return ctx;const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();vol=ctx.createGain();vol.connect(ctx.destination);for(const k in SND)fetch(SND[k]).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{buf[k]=b;if(k==='intro')intro()}).catch(()=>{});return ctx}
 function play(k,at=0){if(H.classList.contains('mute')||!ctx||ctx.state!=='running'||!buf[k])return;const n=performance.now();if(n-(last[k]||0)<60)return;last[k]=n;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf[k];g.gain.value=LOUD[k]||.5;s.connect(g).connect(vol);s.start(0,at)}
-const bubble=()=>play('bubble'+(1+Math.floor(Math.random()*3)));
+let sw=0;const swish=()=>{play('pop');play('swish'+(1+sw++%3))},bubble=()=>play('bubble'+(1+Math.floor(Math.random()*3)));
 let t0=performance.now(),opening=document.body.classList.contains('home')&&!H.classList.contains('seen'),rang=false;
-function intro(){const at=(performance.now()-t0)/1000;if(opening&&!rang&&ctx&&ctx.state==='running'&&buf.intro&&at<2.2){rang=true;play('intro',Math.min(at,1.6))}}
+function intro(){const at=(performance.now()-t0)/1000;if(opening&&!rang&&ctx&&ctx.state==='running'&&buf.intro&&at<3){rang=true;play('intro',at)}}
 if(!H.classList.contains('mute')){wake();ctx&&ctx.addEventListener('statechange',intro)}
 const unlock=()=>{if(!H.classList.contains('mute')){wake();ctx&&ctx.state!=='running'&&ctx.resume().then(intro).catch(()=>{})}};for(const e of['pointerdown','keydown','touchend'])addEventListener(e,unlock,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(ctx&&vol)vol.gain.value=document.hidden?0:1});
 const mute=$('#mute');function say(){const m=H.classList.contains('mute'),x=m?mute.dataset.off:mute.dataset.on;mute.setAttribute('aria-pressed',m);mute.setAttribute('aria-label',x);mute.title=x}say();
 mute.onclick=e=>{e.stopPropagation();const m=!H.classList.contains('mute');if(m){play('toggle');setTimeout(()=>{H.classList.add('mute');say()},90)}else{H.classList.remove('mute');wake();ctx&&ctx.resume().then(()=>setTimeout(()=>play('toggle'),80));say()}keep('mm-mute',m?'1':'0')};
 document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('.b,summary');if(b&&!b.contains(e.relatedTarget))play('hover')});
-document.addEventListener('click',e=>{const s=e.target.closest('summary');if(s)return play(s.parentNode.open?'close':'open');const b=e.target.closest('a,button');if(b&&b!==mute)play(b.dataset.s||'click')});
+document.addEventListener('click',e=>{const s=e.target.closest('summary');if(s)return play(s.parentNode.open?'close':'open');const b=e.target.closest('a,button');if(b&&b!==mute)b.dataset.s==='pop'?swish():play(b.dataset.s||'click')});
 /* ---------- opening */
 keep('mm-seen','1',sessionStorage);
 if(document.body.classList.contains('home'))$('#logo').onclick=e=>{e.preventDefault();scrollTo(0,0);H.classList.remove('seen');document.body.classList.remove('x');const o=$('.open');o.replaceWith(o.cloneNode(true));for(const q of['.say','.stage .now .grow','.facts']){const n=$(q);n.replaceWith(n.cloneNode(true))}t0=performance.now();opening=true;rang=false;intro();go(0,true)};
 /* ---------- show parts while scrolling */
-const io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});$$('.show').forEach(x=>io.observe(x));
+const io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');play('reveal');io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});$$('.show').forEach(x=>io.observe(x));
 $$('.lang').forEach(d=>document.addEventListener('click',e=>{if(!d.contains(e.target))d.open=false}));addEventListener('keydown',e=>{if(e.key==='Escape')$$('.lang[open]').forEach(d=>d.open=false)});
+const down=()=>H.classList.toggle('down',scrollY>70);addEventListener('scroll',down,{passive:true});down();
 /* ---------- the tools that take turns and colour the page */
 let cur=0,turn,T=D.tools||[];
 function go(i,quiet){const n=T.length;if(!n)return;cur=(i+n)%n;const t=T[cur],say=$('.say');document.body.style.setProperty('--c',t.c);$('meta[name=theme-color]').content=t.c;
@@ -29,9 +30,9 @@ function go(i,quiet){const n=T.length;if(!n)return;cur=(i+n)%n;const t=T[cur],sa
  const f=$('.facts');f.replaceChildren(...t.f.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('b'),y=document.createElement('span');x.dir='ltr';x.textContent=a;y.textContent=b;d.append(x,y);return d}));
  const s=$('a.shot');if(s){s.href=t.u;const m=$('img',s),z=new Image;z.onload=()=>{m.src=z.src};z.src=t.s}}
 function hand(i){clearInterval(turn);turn=0;go(i)}
-if(T.length){$$('.tabs button').forEach((b,k)=>b.onclick=()=>k!==cur&&hand(k));$('#prev').onclick=()=>hand(cur-1);$('#next').onclick=()=>hand(cur+1);$$('.obj').forEach((o,k)=>o.onclick=()=>{if(k!==cur){hand(k);play('pop')}});
+if(T.length){$$('.tabs button').forEach((b,k)=>b.onclick=()=>k!==cur&&hand(k));$('#prev').onclick=()=>hand(cur-1);$('#next').onclick=()=>hand(cur+1);$$('.obj').forEach((o,k)=>o.onclick=()=>{if(k!==cur){hand(k);swish()}});
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!calm)setTimeout(()=>{if(turn!==0)turn=setInterval(()=>{if(!document.hidden&&scrollY<(innerWidth<1000?120:600))go(cur+1)},5200)},opening?3000:400);
- let x0;const st=$('.stage');st.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});st.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50){hand(cur+(d<0?1:-1));play('pop')}},{passive:true})}
+ let x0;const st=$('.stage');st.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});st.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50){hand(cur+(d<0?1:-1));swish()}},{passive:true})}
 if(matchMedia('(hover:hover)').matches&&$('.hero'))$('.hero').addEventListener('pointermove',e=>{const s=$('.stage');s.style.setProperty('--ry',((e.clientX/innerWidth-.5)*22).toFixed(1)+'deg');s.style.setProperty('--rx',((.5-e.clientY/innerHeight)*16).toFixed(1)+'deg')});
 /* ---------- before and after */
 $$('.cmp').forEach(c=>{let at=50;$('input',c).addEventListener('input',e=>{const v=+e.target.value;c.style.setProperty('--x',v+'%');if(Math.abs(v-at)>7){at=v;bubble()}})});

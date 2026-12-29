@@ -2,4 +2,4 @@
 
 A Windows app to compress and convert videos, songs and pictures, and to upscale images.
 
-[Website](https://madimorph.pages.dev/) · Installers are under **Releases**.
+[Website](https://madimorph.com/) · Installers are under **Releases**.

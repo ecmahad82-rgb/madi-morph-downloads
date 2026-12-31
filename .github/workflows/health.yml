@@ -1,0 +1,28 @@
+# Looks four times a day whether everything customers need is up. When something is down, GitHub sends the owner an email.
+name: Health check
+on:
+  schedule: [{cron: "17 */6 * * *"}]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://madimorph.com
+      SERVER: https://rovhfjqmwvtvciubaolf.supabase.co
+      KEY: sb_publishable_yoQ2nQTTL6ZMMfOgKqegbA_QhM04fTh
+      GET: curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors --max-time 60
+    steps:
+      - name: Website
+        run: |
+          for p in / /download/ /account/ /ur-latn/; do $GET "$SITE$p" | grep -q "MADI MORPH"; echo "$p is up"; done
+      - name: Setup download
+        run: |
+          $GET -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/ecmahad82-rgb/madi-morph-downloads/releases/latest | jq -e '.assets[] | select(.name == "MADI_MORPH_Setup.exe") | .state == "uploaded" and .size > 100000000'
+      - name: Server and price
+        run: |
+          $GET -X POST -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' "$SERVER/rest/v1/rpc/app_state" | jq -e '.offer.price > 0'
+      - name: Licence service
+        run: |
+          $GET "$SERVER/functions/v1/pass" | jq -e '.public | length > 40'

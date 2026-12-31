@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Website
         run: |
-          for p in / /download/ /account/ /ur-latn/; do $GET "$SITE$p" | grep -q "MADI MORPH"; echo "$p is up"; done
+          for p in / /download/ /account/ /ur-latn/; do $GET "$SITE$p" | grep -c "MADI MORPH"; echo "$p is up"; done
       - name: Setup download
         run: |
           $GET -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/ecmahad82-rgb/madi-morph-downloads/releases/latest | jq -e '.assets[] | select(.name == "MADI_MORPH_Setup.exe") | .state == "uploaded" and .size > 100000000'

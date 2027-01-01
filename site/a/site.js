@@ -35,7 +35,8 @@ if(T.length){$$('.tabs button').forEach((b,k)=>b.onclick=()=>k!==cur&&hand(k));$
  let x0;const st=$('.stage');st.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});st.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50){hand(cur+(d<0?1:-1));swish()}},{passive:true})}
 if(matchMedia('(hover:hover)').matches&&$('.hero'))$('.hero').addEventListener('pointermove',e=>{const s=$('.stage');s.style.setProperty('--ry',((e.clientX/innerWidth-.5)*22).toFixed(1)+'deg');s.style.setProperty('--rx',((.5-e.clientY/innerHeight)*16).toFixed(1)+'deg')});
 /* ---------- before and after */
-$$('.cmp').forEach(c=>{let at=50;$('input',c).addEventListener('input',e=>{const v=+e.target.value;c.style.setProperty('--x',v+'%');if(Math.abs(v-at)>7){at=v;bubble()}})});
+$$('.cmp').forEach(c=>{let at=50,held=false;const f=$('input',c),set=v=>{v=Math.max(0,Math.min(100,v));c.style.setProperty('--x',v+'%');f.value=v;if(Math.abs(v-at)>7){at=v;bubble()}},to=e=>{const r=c.getBoundingClientRect();set((e.clientX-r.left)/r.width*100)};
+ f.addEventListener('input',()=>set(+f.value));c.addEventListener('pointerdown',e=>{if(e.button)return;held=true;try{c.setPointerCapture(e.pointerId)}catch(x){}to(e)});c.addEventListener('pointermove',e=>{if(held)to(e)});for(const k of['pointerup','pointercancel','lostpointercapture'])c.addEventListener(k,()=>held=false)});
 /* ---------- live price and places: shown only when the server has just said them */
 const put=(k,v)=>$$('[data-v='+k+']').forEach(x=>x.textContent=v);
 async function rpc(f,token){const r=await fetch(URL_+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:'{}'});if(!r.ok)throw Object.assign(new Error(f),{code:r.status});return r.json()}

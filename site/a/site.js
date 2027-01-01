@@ -85,3 +85,5 @@ if(location.hostname==='madimorph.com'&&!navigator.webdriver&&!/bot|crawl|spider
  const start=()=>{if(document.hidden||since)return;since=performance.now();hit('here',page+'|'+from());if(got('mm-day')!==day){keep('mm-day',day);hit('visit',from())}if(!start.seen){start.seen=1;hit('view',page)}};
  setTimeout(start,1500);setInterval(()=>{if(!document.hidden)flush('stay')},30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush('leave');else start()});addEventListener('pagehide',()=>flush('leave'));
  document.addEventListener('click',e=>{const a=e.target.closest('a[href*="MADI_MORPH_Setup.exe"]');if(a)hit('download',from())})}
+/* the download button answers by itself: the arrow falls while the browser asks where to save, then a tick */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="MADI_MORPH_Setup.exe"]'),i=a&&a.querySelector('svg');if(!i||a._w)return;const was=i.innerHTML;a._w=1;a.classList.add('go1');setTimeout(()=>{a.classList.remove('go1');a.classList.add('ok1');i.innerHTML='<path d="M5 12.5l4.700 4.700L19.500 7"/>';setTimeout(()=>{i.innerHTML=was;a.classList.remove('ok1');a._w=0},2600)},1100)});
